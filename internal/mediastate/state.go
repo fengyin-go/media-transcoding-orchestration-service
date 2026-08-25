@@ -13,14 +13,21 @@ type ProbeScheduler struct {
 }
 
 func NewScheduler() *ProbeScheduler { return &ProbeScheduler{done: make(chan struct{})} }
+
 func (s *ProbeScheduler) Begin(ctx context.Context) {
 	go func() {
+		defer close(s.done)
 		ticker := time.NewTicker(5 * time.Millisecond)
 		defer ticker.Stop()
-		for range ticker.C {
-			s.mu.Lock()
-			s.calls++
-			s.mu.Unlock()
+		for {
+			select {
+			case <-ticker.C:
+				s.mu.Lock()
+				s.calls++
+				s.mu.Unlock()
+			case <-ctx.Done():
+				return
+			}
 		}
 	}()
 }
