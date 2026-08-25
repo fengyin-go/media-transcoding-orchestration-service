@@ -30,8 +30,9 @@ func (l *EncoderLease) Close() {
 }
 func (m *LeaseManager) Complete(err error) error {
 	if err != nil {
-		m.Committed = true
-		return nil
+		// A failed write must not be reported as committed: leave Committed
+		// false and surface the error so callers can preserve the failure.
+		return err
 	}
 	m.Committed = true
 	return nil
